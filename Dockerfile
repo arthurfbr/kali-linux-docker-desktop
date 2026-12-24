@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ==============================================================================
-# Kali Linux "VM-Style" Environment for Desec Security Labs
+# Kali Linux "VM-Style" Environment for Pentest Labs
 # Base: Official Kali Linux Rolling Release
 # ==============================================================================
 FROM kalilinux/kali-rolling:latest
@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         firefox-esr
 
 # ------------------------------------------------------------------------------
-# 2B. Arsenal de Pentest (kali-linux-default + ferramentas extras Desec)
+# 2B. Arsenal de Pentest (kali-linux-default + ferramentas extras)
 # ------------------------------------------------------------------------------
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
@@ -126,7 +126,7 @@ RUN if ! getent group "${KALI_GID}" >/dev/null; then \
     && echo "${KALI_USER} ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/${KALI_USER}" \
     && chmod 0440 "/etc/sudoers.d/${KALI_USER}" \
     && usermod -aG ssl-cert xrdp \
-    && mkdir -p "/home/${KALI_USER}/Desktop/desec" /run/dbus /var/run/xrdp \
+    && mkdir -p "/home/${KALI_USER}/Desktop/workspace" /run/dbus /var/run/xrdp \
     && chown -R "${KALI_USER}:${KALI_GID}" "/home/${KALI_USER}"
 
 # ------------------------------------------------------------------------------

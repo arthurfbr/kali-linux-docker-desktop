@@ -25,7 +25,7 @@ if id "${KALI_USER}" >/dev/null 2>&1; then
 fi
 
 # 3. Inicializar arquivos essenciais no volume persistente /home/kali (idempotente)
-mkdir -p "${KALI_HOME}/Desktop/desec" "${KALI_HOME}/.config/autostart"
+mkdir -p "${KALI_HOME}/Desktop/workspace" "${KALI_HOME}/.config/autostart"
 
 if [ ! -f "${KALI_HOME}/.xsession" ]; then
     cp /etc/skel/.xsession "${KALI_HOME}/.xsession"

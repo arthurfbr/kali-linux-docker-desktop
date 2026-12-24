@@ -6,9 +6,9 @@ services:
       args:
         TZ: ${TZ:-America/Sao_Paulo}
         KALI_USER: ${KALI_USER:-kali}
-    image: kali-desec-vm:latest
-    container_name: ${CONTAINER_NAME:-kali-desec}
-    hostname: ${KALI_HOSTNAME:-kali-desec}
+    image: kali-docker-vm:latest
+    container_name: ${CONTAINER_NAME:-kali-vm}
+    hostname: ${KALI_HOSTNAME:-kali-vm}
     restart: unless-stopped
 
     # Shared memory adequado para Firefox, Burp Suite e XFCE não travarem
@@ -28,7 +28,7 @@ services:
       - NET_ADMIN
       - NET_RAW
 
-    # Dispositivo TUN para conectar VPNs OpenVPN (.ovpn da Desec) dentro do container
+    # Dispositivo TUN para conectar VPNs OpenVPN (.ovpn) dentro do container
     devices:
       - /dev/net/tun:/dev/net/tun
 
@@ -43,7 +43,7 @@ services:
     # Persistência "Disco Virtual" + "Pasta Compartilhada" estilo VirtualBox
     volumes:
       - kali_home:/home/kali
-      - ./desec-workspace:/home/kali/Desktop/desec
+      - ./workspace:/home/kali/Desktop/workspace
 
     # Mantém terminal/signals funcionando corretamente para shutdown limpo
     tty: true
@@ -52,4 +52,4 @@ services:
 
 volumes:
   kali_home:
-    name: kali_desec_home
+    name: ${VOLUME_NAME:-kali_home}

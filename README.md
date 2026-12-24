@@ -39,7 +39,7 @@
 
 This repository provides a complete, reproducible Docker setup (`Dockerfile`, `docker-compose.yml`, entrypoint script, and RDP profile) to run a **full Kali Linux desktop** on Windows using **Docker Desktop + WSL2**, tailored for hands-on penetration testing labs (such as Desec Security, Hack The Box, TryHackMe, and CTFs).
 
-> **Privacy:** Cloning this repository gives you only the configuration recipe. Your `.env` credentials, `/home/kali` files, VPN profiles (`.ovpn`), and notes inside `desec-workspace/` are ignored by `.gitignore` and never pushed to Git.
+> **Privacy:** Cloning this repository gives you only the configuration recipe. Your `.env` credentials, `/home/kali` files, VPN profiles (`.ovpn`), and notes inside `workspace/` are ignored by `.gitignore` and never pushed to Git.
 
 ---
 
@@ -49,8 +49,8 @@ This repository provides a complete, reproducible Docker setup (`Dockerfile`, `d
 - **True dynamic resizing:** `xRDP 0.10.7` + `xorgxrdp` with `H.264` encoding, 32-bit color, and the `Open-Kali.bat` launcher using Microsoft's modern RDP client (`msrdc.exe`) — drag the window border or maximize and XFCE resizes in real time.
 - **Bidirectional clipboard:** native copy/paste between Windows and Kali.
 - **Localized defaults:** `America/Sao_Paulo` timezone, `pt_BR.UTF-8` locale, and **ABNT2** keyboard layout *(easily customizable in `Dockerfile` and `.env`)*.
-- **VM-style persistence:** named Docker volume `kali_desec_home` mounted at `/home/kali`.
-- **Shared folder:** `./desec-workspace` ↔ `/home/kali/Desktop/desec`.
+- **VM-style persistence:** named Docker volume `kali_home` mounted at `/home/kali`.
+- **Shared folder:** `./workspace` ↔ `/home/kali/Desktop/workspace`.
 - **Lab-ready networking:** `NET_ADMIN`, `NET_RAW`, `/dev/net/tun` (OpenVPN), non-root Wireshark packet capture, and `shm_size: 2gb` for Firefox and Burp Suite.
 - **Optimized build:** split layers with BuildKit persistent APT cache mounts (`--mount=type=cache`).
 
@@ -67,9 +67,9 @@ This repository provides a complete, reproducible Docker setup (`Dockerfile`, `d
 ├── entrypoint.sh         # Starts services without systemd (dbus, postgresql, xrdp)
 ├── .env.example          # Environment template (password, timezone, ports, PostgreSQL)
 ├── Open-Kali.bat         # Starts the container and launches Kali via msrdc.exe
-├── Kali-Desec.rdp        # RDP profile (32-bit, dynamic resolution, clipboard)
+├── Kali-Docker.rdp       # RDP profile (32-bit, dynamic resolution, clipboard)
 ├── kali.ico              # Multi-resolution Kali icon for Windows shortcuts
-├── desec-workspace/      # Shared folder Windows <-> /home/kali/Desktop/desec
+├── workspace/            # Shared folder Windows <-> /home/kali/Desktop/workspace
 └── README.md             # Documentation
 ```
 
@@ -118,8 +118,8 @@ Once you see `Iniciando servidor xRDP na porta 3389`, Kali is ready.
 ### Recommended — 1-Click Launcher (`Open-Kali.bat`)
 
 Double-click **`Open-Kali.bat`**. It:
-1. Ensures the `kali-desec` container is running (`docker compose start`).
-2. Launches `Kali-Desec.rdp` using Microsoft's modern RDP client (`C:\Program Files\WSL\msrdc.exe`) with **`dynamic resolution:i:1`** enabled.
+1. Ensures the `kali-vm` container is running (`docker compose start`).
+2. Launches `Kali-Docker.rdp` using Microsoft's modern RDP client (`C:\Program Files\WSL\msrdc.exe`) with **`dynamic resolution:i:1`** enabled.
 
 Drag the window borders, maximize, or go fullscreen — the internal XFCE resolution adapts automatically with crisp 1:1 scaling.
 
@@ -142,7 +142,7 @@ Drag the window borders, maximize, or go fullscreen — the internal XFCE resolu
 
 ## Managing It Like a VM
 
-The named volume `kali_desec_home` acts as a **virtual disk** for `/home/kali` (keeping your files, Firefox bookmarks, terminal history, and Burp configs safe across restarts and container recreations).
+The named volume `kali_home` acts as a **virtual disk** for `/home/kali` (keeping your files, Firefox bookmarks, terminal history, and Burp configs safe across restarts and container recreations).
 
 | Action | Command | Effect |
 | :--- | :--- | :--- |
@@ -163,11 +163,11 @@ docker compose exec -u kali kali bash
 
 ## Connecting to a VPN (`.ovpn`)
 
-1. Place your `.ovpn` file into `./desec-workspace` on Windows.
+1. Place your `.ovpn` file into `./workspace` on Windows.
 2. Inside the Kali terminal, connect via OpenVPN:
 
 ```bash
-cd ~/Desktop/desec
+cd ~/Desktop/workspace
 sudo openvpn --config your-lab-vpn.ovpn
 ```
 
@@ -184,7 +184,7 @@ sudo nmap -sS -O <TARGET_IP>
 sudo tcpdump -i tun0
 ```
 
-> **Note:** Do not connect the same `.ovpn` profile simultaneously on Windows and inside the container. Also, Windows Defender may quarantine scripts or exploits stored in `./desec-workspace` — keep sensitive payloads inside `/home/kali`.
+> **Note:** Do not connect the same `.ovpn` profile simultaneously on Windows and inside the container. Also, Windows Defender may quarantine scripts or exploits stored in `./workspace` — keep sensitive payloads inside `/home/kali`.
 
 ---
 
@@ -246,7 +246,7 @@ sudo apt install <package>
 ```
 
 > **Persistence notes:**
-> - Everything in `/home/kali` is **permanent** (`kali_desec_home` volume).
+> - Everything in `/home/kali` is **permanent** (`kali_home` volume).
 > - Packages installed via `apt` persist across `stop` / `start` / `restart`, but are lost if you run `docker compose down` and recreate the container. To make a package permanent, add it to the `Dockerfile` and rebuild with `docker compose up -d --build`.
 
 ---
