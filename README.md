@@ -1,8 +1,10 @@
 <div align="center">
 
-# 🐉 Kali Linux "VM-Style" em Docker
+<img src="assets/kali-logo.svg" width="96" alt="Kali Linux Logo" />
 
-**Ambiente completo de Kali Linux Rolling em Docker Desktop (WSL2) com desktop XFCE oficial, acesso gráfico com redimensionamento dinâmico real, OpenVPN e arsenal de pentest — sem precisar de VirtualBox.**
+# Kali Linux "VM-Style" in Docker
+
+**A full Kali Linux Rolling environment on Docker Desktop (WSL2) featuring the official XFCE desktop, real-time dynamic resizing over xRDP, OpenVPN support, and a pre-installed pentest toolkit — no VirtualBox required.**
 
 ![Kali Linux](https://img.shields.io/badge/Kali_Linux-Rolling-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
@@ -14,74 +16,76 @@
 
 ---
 
-## Sumário
+## Table of Contents
 
-- [Sobre o Projeto](#sobre-o-projeto)
-- [Recursos Principais](#recursos-principais)
-- [Estrutura do Repositório](#estrutura-do-repositório)
-- [Pré-requisitos](#pré-requisitos)
-- [Instalação Rápida](#instalação-rápida)
-- [Como Conectar (Tela Cheia e Redimensionamento Dinâmico)](#como-conectar-tela-cheia-e-redimensionamento-dinâmico)
-- [Gerenciando como uma VM](#gerenciando-como-uma-vm)
-- [VPN da Desec Security (.ovpn)](#vpn-da-desec-security-ovpn)
-- [Portas Expostas](#portas-expostas)
-- [Ferramentas e Wordlists](#ferramentas-e-wordlists)
-- [Serviços sem systemd](#serviços-sem-systemd)
-- [Instalar Pacotes e Atualizar](#instalar-pacotes-e-atualizar)
-- [Limitações: Docker vs VM](#limitações-docker-vs-vm)
-- [Solução de Problemas](#solução-de-problemas)
-
----
-
-## Sobre o Projeto
-
-Este repositório fornece toda a receita (`Dockerfile`, `docker-compose.yml`, scripts e perfil RDP) para subir um **Kali Linux completo** no Windows usando **Docker Desktop + WSL2**, focado nos laboratórios práticos de **Pentest da Desec Security**.
-
-> **Privacidade:** ao clonar este repositório, você recebe apenas os arquivos de configuração. Senhas (`.env`), arquivos pessoais (`/home/kali`), VPNs (`.ovpn`) e anotações (`desec-workspace/`) **nunca** vão para o Git.
+- [About](#about)
+- [Key Features](#key-features)
+- [Repository Structure](#repository-structure)
+- [Prerequisites](#prerequisites)
+- [Quick Start](#quick-start)
+- [How to Connect (Fullscreen & Dynamic Resizing)](#how-to-connect-fullscreen--dynamic-resizing)
+- [Managing It Like a VM](#managing-it-like-a-vm)
+- [Connecting to a VPN (.ovpn)](#connecting-to-a-vpn-ovpn)
+- [Exposed Ports](#exposed-ports)
+- [Included Tools & Wordlists](#included-tools--wordlists)
+- [Services Without systemd](#services-without-systemd)
+- [Installing Packages & Updating](#installing-packages--updating)
+- [Limitations: Docker vs VM](#limitations-docker-vs-vm)
+- [Troubleshooting](#troubleshooting)
 
 ---
 
-## Recursos Principais
+## About
 
-- **Desktop oficial completo:** `kali-desktop-xfce`, `kali-themes` e `kali-menu` categorizado por área de pentest, igual ao da VM oficial.
-- **Redimensionamento dinâmico real:** `xRDP 0.10.7` + `xorgxrdp` com aceleração `H.264`, cor 32-bit e launcher `Abrir-Kali.bat` usando o cliente moderno da Microsoft (`msrdc.exe`) — arraste a borda da janela ou maximize e a resolução do XFCE acompanha na hora.
-- **Clipboard bidirecional:** copiar e colar nativo entre Windows e Kali.
-- **Localização PT-BR:** fuso `America/Sao_Paulo`, locale `pt_BR.UTF-8` e teclado **ABNT2**.
-- **Persistência "estilo disco virtual":** volume nomeado `kali_desec_home` montado em `/home/kali`.
-- **Pasta compartilhada:** `./desec-workspace` ↔ `/home/kali/Desktop/desec`.
-- **Pronto para laboratórios:** `NET_ADMIN`, `NET_RAW`, `/dev/net/tun` (OpenVPN), captura Wireshark sem `root` e `shm_size: 2gb`.
-- **Build otimizado:** camadas divididas com cache persistente de pacotes `.deb` no BuildKit (`--mount=type=cache`).
+This repository provides a complete, reproducible Docker setup (`Dockerfile`, `docker-compose.yml`, entrypoint script, and RDP profile) to run a **full Kali Linux desktop** on Windows using **Docker Desktop + WSL2**, tailored for hands-on penetration testing labs (such as Desec Security, Hack The Box, TryHackMe, and CTFs).
+
+> **Privacy:** Cloning this repository gives you only the configuration recipe. Your `.env` credentials, `/home/kali` files, VPN profiles (`.ovpn`), and notes inside `desec-workspace/` are ignored by `.gitignore` and never pushed to Git.
 
 ---
 
-## Estrutura do Repositório
+## Key Features
+
+- **Full official desktop:** `kali-desktop-xfce`, `kali-themes`, and the categorized `kali-menu`, just like the official VM.
+- **True dynamic resizing:** `xRDP 0.10.7` + `xorgxrdp` with `H.264` encoding, 32-bit color, and the `Abrir-Kali.bat` launcher using Microsoft's modern RDP client (`msrdc.exe`) — drag the window border or maximize and XFCE resizes in real time.
+- **Bidirectional clipboard:** native copy/paste between Windows and Kali.
+- **Localized defaults:** `America/Sao_Paulo` timezone, `pt_BR.UTF-8` locale, and **ABNT2** keyboard layout *(easily customizable in `Dockerfile` and `.env`)*.
+- **VM-style persistence:** named Docker volume `kali_desec_home` mounted at `/home/kali`.
+- **Shared folder:** `./desec-workspace` ↔ `/home/kali/Desktop/desec`.
+- **Lab-ready networking:** `NET_ADMIN`, `NET_RAW`, `/dev/net/tun` (OpenVPN), non-root Wireshark packet capture, and `shm_size: 2gb` for Firefox and Burp Suite.
+- **Optimized build:** split layers with BuildKit persistent APT cache mounts (`--mount=type=cache`).
+
+---
+
+## Repository Structure
 
 ```text
 .
-├── Dockerfile            # Imagem Kali Rolling + XFCE + ferramentas + xRDP + ABNT2 + PT-BR
-├── docker-compose.yml    # Capabilities, /dev/net/tun, portas, shm_size e volumes
-├── entrypoint.sh         # Inicializa serviços sem systemd (dbus, postgresql, xrdp)
-├── .env.example          # Modelo de configuração (senha, timezone, portas, PostgreSQL)
-├── Abrir-Kali.bat        # Liga o container e abre o Kali com redimensionamento dinâmico (msrdc)
-├── Kali-Desec.rdp        # Perfil RDP (32-bit, dynamic resolution, clipboard)
-├── kali.ico              # Ícone oficial do Kali multi-resolução para atalhos no Windows
-├── desec-workspace/      # Pasta compartilhada Windows <-> /home/kali/Desktop/desec
-└── README.md             # Documentação
+├── assets/
+│   └── kali-logo.svg     # Official Kali Linux vector logo
+├── Dockerfile            # Kali Rolling + XFCE + tools + xRDP + ABNT2 + PT-BR
+├── docker-compose.yml    # Capabilities, /dev/net/tun, ports, shm_size, and volumes
+├── entrypoint.sh         # Starts services without systemd (dbus, postgresql, xrdp)
+├── .env.example          # Environment template (password, timezone, ports, PostgreSQL)
+├── Abrir-Kali.bat        # Starts the container and launches Kali via msrdc.exe
+├── Kali-Desec.rdp        # RDP profile (32-bit, dynamic resolution, clipboard)
+├── kali.ico              # Multi-resolution Kali icon for Windows shortcuts
+├── desec-workspace/      # Shared folder Windows <-> /home/kali/Desktop/desec
+└── README.md             # Documentation
 ```
 
 ---
 
-## Pré-requisitos
+## Prerequisites
 
-- **Windows 10/11** com **WSL2** ativado.
-- **Docker Desktop** configurado para usar o backend WSL2.
-- Espaço livre em disco (~15–20 GB para imagem, cache de build e volume).
+- **Windows 10/11** with **WSL2** enabled.
+- **Docker Desktop** configured to use the WSL2 backend.
+- Free disk space (~15–20 GB for the image, build cache, and persistent volume).
 
 ---
 
-## Instalação Rápida
+## Quick Start
 
-### 1. Clone o repositório e crie o `.env`
+### 1. Clone the repository and create `.env`
 
 ```powershell
 git clone https://github.com/arthurfbr/kali-linux-docker-desktop.git
@@ -89,67 +93,67 @@ cd kali-linux-docker-desktop
 copy .env.example .env
 ```
 
-*(Opcional)* Edite o `.env` para trocar a senha padrão (`KALI_PASSWORD=kali`) ou as portas.
+*(Optional)* Edit `.env` to change the default password (`KALI_PASSWORD=kali`), timezone, or ports.
 
-### 2. Construa a imagem e suba o container
+### 2. Build the image and start the container
 
 ```powershell
 docker compose up -d --build
 ```
 
-> **Dica:** o primeiro build baixa o desktop XFCE, `kali-linux-default`, `seclists` e ferramentas (~3,5 GB+). Se o seu antivírus web bloquear pacotes ofensivos (erro `HTTP 499`), veja a seção [Solução de Problemas](#solução-de-problemas).
+> **Tip:** The first build downloads XFCE, `kali-linux-default`, `seclists`, and additional tools (~3.5 GB+). If your antivirus blocks offensive security packages during download (`HTTP 499`), see [Troubleshooting](#troubleshooting).
 
-### 3. Acompanhe o boot (opcional)
+### 3. Monitor startup logs (optional)
 
 ```powershell
 docker compose logs -f
 ```
 
-Quando aparecer `Iniciando servidor xRDP na porta 3389`, o Kali está pronto.
+Once you see `Iniciando servidor xRDP na porta 3389`, Kali is ready.
 
 ---
 
-## Como Conectar (Tela Cheia e Redimensionamento Dinâmico)
+## How to Connect (Fullscreen & Dynamic Resizing)
 
-### Opção recomendada — 1 clique (`Abrir-Kali.bat`)
+### Recommended — 1-Click Launcher (`Abrir-Kali.bat`)
 
-Dê dois cliques em **`Abrir-Kali.bat`**. Ele:
-1. Garante que o container `kali-desec` esteja ligado (`docker compose start`).
-2. Abre o perfil `Kali-Desec.rdp` com o cliente moderno da Microsoft (`C:\Program Files\WSL\msrdc.exe`), ativando **`dynamic resolution:i:1`**.
+Double-click **`Abrir-Kali.bat`**. It:
+1. Ensures the `kali-desec` container is running (`docker compose start`).
+2. Launches `Kali-Desec.rdp` using Microsoft's modern RDP client (`C:\Program Files\WSL\msrdc.exe`) with **`dynamic resolution:i:1`** enabled.
 
-Arraste as bordas da janela, maximize ou entre em tela cheia — a resolução interna do Kali se ajusta automaticamente.
+Drag the window borders, maximize, or go fullscreen — the internal XFCE resolution adapts automatically with crisp 1:1 scaling.
 
-> **Dica de ícone:** clique com o botão direito em `Abrir-Kali.bat` → *Criar atalho* → *Propriedades* → *Alterar Ícone* → selecione o arquivo **`kali.ico`** da pasta e mova o atalho para a sua Área de Trabalho.
+> **Custom shortcut icon:** Right-click `Abrir-Kali.bat` → *Create shortcut* → *Properties* → *Change Icon* → select **`kali.ico`** from this folder, then move the shortcut to your Desktop.
 
-### Opção manual (`mstsc`)
+### Manual Connection (`mstsc`)
 
-1. Pressione `Win + R`, digite `mstsc` e pressione **Enter**.
-2. Em **Computador**, digite **`localhost:3390`** *(não use `3389`, pois o Windows bloqueia loopback nessa porta)*.
-3. Em **Exibição**, escolha a resolução ou **Tela inteira**; em **Recursos Locais**, deixe **Área de transferência** marcada.
-4. Conecte, aceite o aviso de certificado local e faça login:
+1. Press `Win + R`, type `mstsc`, and hit **Enter**.
+2. In **Computer**, enter **`localhost:3390`** *(port `3390` is used instead of `3389` to avoid Windows loopback errors)*.
+3. Under **Display**, pick your resolution or **Full Screen**; under **Local Resources**, keep **Clipboard** checked.
+4. Connect, accept the self-signed certificate warning, and log in:
 
-| Campo | Valor padrão |
+| Field | Default Value |
 | :--- | :--- |
 | **Session** | `Xorg` |
-| **username** | `kali` *(ou `KALI_USER` no `.env`)* |
-| **password** | `kali` *(ou `KALI_PASSWORD` no `.env`)* |
+| **username** | `kali` *(or `KALI_USER` in `.env`)* |
+| **password** | `kali` *(or `KALI_PASSWORD` in `.env`)* |
 
 ---
 
-## Gerenciando como uma VM
+## Managing It Like a VM
 
-O volume `kali_desec_home` funciona como o **disco virtual** de `/home/kali` (arquivos, favoritos do Firefox, histórico do terminal e configs do Burp ficam salvos).
+The named volume `kali_desec_home` acts as a **virtual disk** for `/home/kali` (keeping your files, Firefox bookmarks, terminal history, and Burp configs safe across restarts and container recreations).
 
-| Ação | Comando | Efeito |
+| Action | Command | Effect |
 | :--- | :--- | :--- |
-| **Desligar** | `docker compose stop` | Encerra serviços com shutdown limpo e preserva tudo |
-| **Religar** | `docker compose start` | Sobe em segundos, sem rebuild |
-| **Reiniciar** | `docker compose restart` | Reinicia serviços e sessão gráfica |
-| **Recriar (mantendo dados)** | `docker compose up -d` | Aplica alterações do `.env` ou `docker-compose.yml` |
-| **Remover container** | `docker compose down` | Remove o container, mas **preserva** `/home/kali` |
-| **Reset de fábrica** | `docker compose down -v` | ⚠️ Apaga permanentemente o volume `/home/kali` |
+| **Shut down** | `docker compose stop` | Gracefully stops services and preserves all data |
+| **Start** | `docker compose start` | Boots in seconds with no rebuild |
+| **Restart** | `docker compose restart` | Restarts services and graphical session |
+| **Recreate (keep data)** | `docker compose up -d` | Applies `.env` or `docker-compose.yml` changes |
+| **Remove container** | `docker compose down` | Removes the container while **preserving** `/home/kali` |
+| **Factory reset** | `docker compose down -v` | ⚠️ Permanently deletes the `/home/kali` volume |
 
-Acesso rápido por terminal (sem interface gráfica):
+Quick terminal access (without opening the GUI):
 
 ```powershell
 docker compose exec -u kali kali bash
@@ -157,73 +161,73 @@ docker compose exec -u kali kali bash
 
 ---
 
-## VPN da Desec Security (`.ovpn`)
+## Connecting to a VPN (`.ovpn`)
 
-1. Coloque seu arquivo `.ovpn` dentro da pasta `./desec-workspace` no Windows.
-2. No terminal do Kali, conecte:
+1. Place your `.ovpn` file into `./desec-workspace` on Windows.
+2. Inside the Kali terminal, connect via OpenVPN:
 
 ```bash
 cd ~/Desktop/desec
-sudo openvpn --config seu-arquivo-desec.ovpn
+sudo openvpn --config your-lab-vpn.ovpn
 ```
 
-3. Em outra aba do terminal (ou no `tmux`), confirme a interface `tun0`:
+3. In another terminal tab (or `tmux`), verify that `tun0` is up:
 
 ```bash
 ip a show tun0
 ```
 
-4. Teste as ferramentas de rede:
+4. Run network tools as usual:
 
 ```bash
-sudo nmap -sS -O <IP_ALVO>
+sudo nmap -sS -O <TARGET_IP>
 sudo tcpdump -i tun0
 ```
 
-> **Atenção:** não conecte o mesmo `.ovpn` no Windows e no container ao mesmo tempo. Além disso, o Windows Defender pode colocar em quarentena exploits/payloads salvos em `./desec-workspace` — prefira guardá-los dentro de `/home/kali`.
+> **Note:** Do not connect the same `.ovpn` profile simultaneously on Windows and inside the container. Also, Windows Defender may quarantine scripts or exploits stored in `./desec-workspace` — keep sensitive payloads inside `/home/kali`.
 
 ---
 
-## Portas Expostas
+## Exposed Ports
 
-| Porta no Host | Porta no Container | Uso | Escopo |
+| Host Port | Container Port | Purpose | Scope |
 | :--- | :--- | :--- | :--- |
-| `3390` | `3389` | Acesso gráfico xRDP | Apenas `127.0.0.1` (seguro) |
+| `3390` | `3389` | xRDP graphical access | `127.0.0.1` only (local & secure) |
 | `4444` | `4444` | Reverse shells (Netcat / Metasploit) | Host |
-| `8000` | `8000` | Servidor HTTP (`python3 -m http.server`) | Host |
-| `8080` | `8080` | Proxy / Burp Suite / apps web | Host |
-| `9001` | `9001` | Listener alternativo | Host |
+| `8000` | `8000` | Quick HTTP server (`python3 -m http.server`) | Host |
+| `8080` | `8080` | Proxy / Burp Suite / web apps | Host |
+| `9001` | `9001` | Alternate listener | Host |
 
-> Quando conectado à VPN (`tun0`), o tráfego de retorno dos labs chega direto pela interface `tun0` do container e não depende de mapear portas no Windows.
+> While connected to a VPN (`tun0`), lab return traffic routes directly over the container's `tun0` interface and does not require exposing ports on the Windows host.
 
 ---
 
-## Ferramentas e Wordlists
+## Included Tools & Wordlists
 
-| Categoria | Incluído |
+| Category | Packages |
 | :--- | :--- |
-| **Desktop & Navegador** | `kali-desktop-xfce`, `kali-themes`, `kali-menu`, `xfce4-terminal`, `firefox-esr` |
-| **Pentest Base** | `kali-linux-default` (`nmap`, `metasploit-framework`, `sqlmap`, `nikto`, `hydra`, `john`, `netexec`, `responder`, `mimikatz`, etc.) |
-| **Extras configurados** | `burpsuite`, `wireshark`, `gobuster`, `ffuf`, `impacket-scripts`, `evil-winrm`, `proxychains4`, `gcc`, `mingw-w64`, `python3-pip`, `tmux`, `git`, `openvpn`, `postgresql` |
-| **Wordlists** | `/usr/share/seclists/` e `/usr/share/wordlists/rockyou.txt` *(já descompactado)* |
+| **Desktop & Browser** | `kali-desktop-xfce`, `kali-themes`, `kali-menu`, `xfce4-terminal`, `firefox-esr` |
+| **Default Pentest Suite** | `kali-linux-default` (`nmap`, `metasploit-framework`, `sqlmap`, `nikto`, `hydra`, `john`, `netexec`, `responder`, `mimikatz`, etc.) |
+| **Additional Tools** | `burpsuite`, `wireshark`, `gobuster`, `ffuf`, `impacket-scripts`, `evil-winrm`, `proxychains4`, `gcc`, `mingw-w64`, `python3-pip`, `tmux`, `git`, `openvpn`, `postgresql` |
+| **Wordlists** | `/usr/share/seclists/` and `/usr/share/wordlists/rockyou.txt` *(already extracted)* |
 
 ---
 
-## Serviços sem `systemd`
+## Services Without `systemd`
 
-Containers Docker não executam `systemd`. O `entrypoint.sh` gerencia automaticamente:
-- **D-Bus** (essencial para o XFCE e área de transferência)
-- **PostgreSQL** (controlado por `ENABLE_POSTGRES=true` no `.env`)
-- **xRDP** (`xrdp-sesman` + `xrdp`) com tratamento de `SIGTERM`/`SIGINT` para desligamento limpo
+Docker containers do not run `systemd` by default. `entrypoint.sh` handles startup and graceful shutdown automatically:
+- **D-Bus** (required for XFCE and clipboard)
+- **PostgreSQL** (controlled by `ENABLE_POSTGRES=true` in `.env`)
+- **xRDP** (`xrdp-sesman` + `xrdp`) with `SIGTERM`/`SIGINT` traps for clean shutdowns
 
-Para usar o Metasploit com banco de dados:
+To initialize and use Metasploit with PostgreSQL:
 
 ```bash
 sudo msfdb init
 msfconsole
 ```
 
-Para gerenciar outros serviços dentro do Kali, use `service` em vez de `systemctl`:
+Use `service` instead of `systemctl` inside the container:
 
 ```bash
 sudo service postgresql status
@@ -232,60 +236,60 @@ sudo service apache2 start
 
 ---
 
-## Instalar Pacotes e Atualizar
+## Installing Packages & Updating
 
-O usuário `kali` possui `sudo` sem senha:
+The `kali` user has passwordless `sudo`:
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-sudo apt install <pacote>
+sudo apt install <package>
 ```
 
-> **Persistência:**
-> - Tudo em `/home/kali` é **permanente** (volume `kali_desec_home`).
-> - Pacotes instalados via `apt` sobrevivem a `stop` / `start` / `restart`, mas somem se o container for recriado (`docker compose down` + `up`). Para fixá-los permanentemente, adicione-os ao `Dockerfile` e rode `docker compose up -d --build`.
+> **Persistence notes:**
+> - Everything in `/home/kali` is **permanent** (`kali_desec_home` volume).
+> - Packages installed via `apt` persist across `stop` / `start` / `restart`, but are lost if you run `docker compose down` and recreate the container. To make a package permanent, add it to the `Dockerfile` and rebuild with `docker compose up -d --build`.
 
 ---
 
-## Limitações: Docker vs VM
+## Limitations: Docker vs VM
 
-1. **Sem `systemd` (`systemctl`):** use `sudo service <nome> start/stop/status`.
-2. **Wi-Fi USB em modo monitor:** o WSL2 não oferece passthrough USB simples para placas Wi-Fi (ex: ataques WPA com `aircrack-ng`).
-3. **Kernel compartilhado:** o container usa o kernel do WSL2, não um kernel Kali próprio.
-4. **Rede local / ARP:** `arp-scan` e `netdiscover` operam na rede virtual do Docker/VPN, mas não enxergam diretamente a rede física do Windows devido ao NAT do WSL2.
+1. **No `systemd` (`systemctl`):** use `sudo service <name> start/stop/status` instead.
+2. **USB Wi-Fi adapters in monitor mode:** WSL2 does not offer simple USB passthrough for Wi-Fi cards (e.g., WPA cracking with `aircrack-ng`).
+3. **Shared kernel:** the container shares the WSL2 Linux kernel rather than running a standalone Kali kernel.
+4. **Local LAN / ARP discovery:** `arp-scan` and `netdiscover` work inside Docker/VPN networks, but cannot directly see your physical LAN due to WSL2 NAT.
 
 ---
 
-## Solução de Problemas
+## Troubleshooting
 
 <details>
-<summary><strong>Erro <code>499 Request has been forbidden by antivirus</code> durante o build</strong></summary>
+<summary><strong><code>499 Request has been forbidden by antivirus</code> during build</strong></summary>
 
-Antivírus com inspeção web (como o Kaspersky) podem bloquear o download de pacotes ofensivos do repositório do Kali (`mimikatz`, `netexec`, `responder`, `nikto`, `webshells`, etc.).
-- Pause temporariamente a proteção web apenas durante o `docker compose up -d --build`.
-- Graças ao cache do BuildKit no `Dockerfile`, o build retoma de onde parou sem baixar novamente o que já foi obtido.
-- Assim que aparecer `#21 exporting layers`, você já pode reativar o antivírus imediatamente.
+Antivirus software with web inspection (such as Kaspersky) may block offensive packages from the Kali repositories (`mimikatz`, `netexec`, `responder`, `nikto`, `webshells`, etc.).
+- Temporarily pause web protection while running `docker compose up -d --build`.
+- Thanks to BuildKit APT cache mounts in the `Dockerfile`, retrying resumes without re-downloading previously fetched packages.
+- Once `#21 exporting layers` begins, you can safely re-enable your antivirus.
 
 </details>
 
 <details>
-<summary><strong>Erro "já tem uma sessão de console em andamento" no <code>mstsc.exe</code></strong></summary>
+<summary><strong>"Already have a console session in progress" error in <code>mstsc.exe</code></strong></summary>
 
-O cliente RDP do Windows bloqueia conexões para `localhost:3389` por loopback. Por isso este projeto já mapeia o xRDP para **`localhost:3390`** (`RDP_PORT=3390` no `.env`).
-
-</details>
-
-<details>
-<summary><strong>A janela não redimensiona a resolução ao arrastar a borda</strong></summary>
-
-Use o **`Abrir-Kali.bat`** (que abre via `msrdc.exe` com suporte real a `dynamic resolution:i:1`). O `mstsc.exe` antigo não envia redimensionamento dinâmico ao arrastar a janela.
+Windows' RDP client blocks loopback connections to `localhost:3389`. That is why this project maps xRDP to **`localhost:3390`** (`RDP_PORT=3390` in `.env`).
 
 </details>
 
 <details>
-<summary><strong>Teclado voltou para layout US</strong></summary>
+<summary><strong>Resolution does not resize when dragging the window border</strong></summary>
 
-Execute no terminal do Kali:
+Use **`Abrir-Kali.bat`** (which launches `msrdc.exe` with native `dynamic resolution:i:1` support). The legacy `mstsc.exe` client does not send live resize events when dragging window borders.
+
+</details>
+
+<details>
+<summary><strong>Keyboard layout switched back to US</strong></summary>
+
+Run inside the Kali terminal:
 
 ```bash
 setxkbmap -model abnt2 -layout br
@@ -297,6 +301,6 @@ setxkbmap -model abnt2 -layout br
 
 <div align="center">
 
-Bons estudos e bom pentest! 🛡️
+Happy hacking and good luck with your labs!
 
 </div>
