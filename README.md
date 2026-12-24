@@ -46,7 +46,7 @@ This repository provides a complete, reproducible Docker setup (`Dockerfile`, `d
 ## Key Features
 
 - **Full official desktop:** `kali-desktop-xfce`, `kali-themes`, and the categorized `kali-menu`, just like the official VM.
-- **True dynamic resizing:** `xRDP 0.10.7` + `xorgxrdp` with `H.264` encoding, 32-bit color, and the `Abrir-Kali.bat` launcher using Microsoft's modern RDP client (`msrdc.exe`) — drag the window border or maximize and XFCE resizes in real time.
+- **True dynamic resizing:** `xRDP 0.10.7` + `xorgxrdp` with `H.264` encoding, 32-bit color, and the `Open-Kali.bat` launcher using Microsoft's modern RDP client (`msrdc.exe`) — drag the window border or maximize and XFCE resizes in real time.
 - **Bidirectional clipboard:** native copy/paste between Windows and Kali.
 - **Localized defaults:** `America/Sao_Paulo` timezone, `pt_BR.UTF-8` locale, and **ABNT2** keyboard layout *(easily customizable in `Dockerfile` and `.env`)*.
 - **VM-style persistence:** named Docker volume `kali_desec_home` mounted at `/home/kali`.
@@ -66,7 +66,7 @@ This repository provides a complete, reproducible Docker setup (`Dockerfile`, `d
 ├── docker-compose.yml    # Capabilities, /dev/net/tun, ports, shm_size, and volumes
 ├── entrypoint.sh         # Starts services without systemd (dbus, postgresql, xrdp)
 ├── .env.example          # Environment template (password, timezone, ports, PostgreSQL)
-├── Abrir-Kali.bat        # Starts the container and launches Kali via msrdc.exe
+├── Open-Kali.bat         # Starts the container and launches Kali via msrdc.exe
 ├── Kali-Desec.rdp        # RDP profile (32-bit, dynamic resolution, clipboard)
 ├── kali.ico              # Multi-resolution Kali icon for Windows shortcuts
 ├── desec-workspace/      # Shared folder Windows <-> /home/kali/Desktop/desec
@@ -115,15 +115,15 @@ Once you see `Iniciando servidor xRDP na porta 3389`, Kali is ready.
 
 ## How to Connect (Fullscreen & Dynamic Resizing)
 
-### Recommended — 1-Click Launcher (`Abrir-Kali.bat`)
+### Recommended — 1-Click Launcher (`Open-Kali.bat`)
 
-Double-click **`Abrir-Kali.bat`**. It:
+Double-click **`Open-Kali.bat`**. It:
 1. Ensures the `kali-desec` container is running (`docker compose start`).
 2. Launches `Kali-Desec.rdp` using Microsoft's modern RDP client (`C:\Program Files\WSL\msrdc.exe`) with **`dynamic resolution:i:1`** enabled.
 
 Drag the window borders, maximize, or go fullscreen — the internal XFCE resolution adapts automatically with crisp 1:1 scaling.
 
-> **Custom shortcut icon:** Right-click `Abrir-Kali.bat` → *Create shortcut* → *Properties* → *Change Icon* → select **`kali.ico`** from this folder, then move the shortcut to your Desktop.
+> **Custom shortcut icon:** Right-click `Open-Kali.bat` → *Create shortcut* → *Properties* → *Change Icon* → select **`kali.ico`** from this folder, then move the shortcut to your Desktop.
 
 ### Manual Connection (`mstsc`)
 
@@ -282,7 +282,7 @@ Windows' RDP client blocks loopback connections to `localhost:3389`. That is why
 <details>
 <summary><strong>Resolution does not resize when dragging the window border</strong></summary>
 
-Use **`Abrir-Kali.bat`** (which launches `msrdc.exe` with native `dynamic resolution:i:1` support). The legacy `mstsc.exe` client does not send live resize events when dragging window borders.
+Use **`Open-Kali.bat`** (which launches `msrdc.exe` with native `dynamic resolution:i:1` support). The legacy `mstsc.exe` client does not send live resize events when dragging window borders.
 
 </details>
 
