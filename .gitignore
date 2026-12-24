@@ -1,0 +1,4 @@
+.env
+*.lnk
+desec-workspace/*
+!desec-workspace/.gitkeep

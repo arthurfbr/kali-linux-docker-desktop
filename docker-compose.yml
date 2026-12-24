@@ -1,0 +1,55 @@
+services:
+  kali:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TZ: ${TZ:-America/Sao_Paulo}
+        KALI_USER: ${KALI_USER:-kali}
+    image: kali-desec-vm:latest
+    container_name: ${CONTAINER_NAME:-kali-desec}
+    hostname: ${KALI_HOSTNAME:-kali-desec}
+    restart: unless-stopped
+
+    # Shared memory adequado para Firefox, Burp Suite e XFCE não travarem
+    shm_size: "${SHM_SIZE:-2gb}"
+
+    # Variáveis carregadas do .env (senha do usuário, timezone, serviços)
+    environment:
+      - TZ=${TZ:-America/Sao_Paulo}
+      - LANG=pt_BR.UTF-8
+      - KALI_USER=${KALI_USER:-kali}
+      - KALI_PASSWORD=${KALI_PASSWORD:-kali}
+      - ENABLE_POSTGRES=${ENABLE_POSTGRES:-true}
+      - INIT_MSFDB=${INIT_MSFDB:-false}
+
+    # Permissões necessárias para OpenVPN, nmap (SYN/OS), wireshark, tcpdump, arp-scan, netdiscover
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+    # Dispositivo TUN para conectar VPNs OpenVPN (.ovpn da Desec) dentro do container
+    devices:
+      - /dev/net/tun:/dev/net/tun
+
+    # Portas expostas: xRDP (restrito ao localhost por segurança) + portas úteis para labs
+    ports:
+      - "127.0.0.1:${RDP_PORT:-3389}:3389"
+      - "${PORT_REVSHELL:-4444}:4444"
+      - "${PORT_HTTP_ALT:-8000}:8000"
+      - "${PORT_BURP_HTTP:-8080}:8080"
+      - "${PORT_LISTENER_ALT:-9001}:9001"
+
+    # Persistência "Disco Virtual" + "Pasta Compartilhada" estilo VirtualBox
+    volumes:
+      - kali_home:/home/kali
+      - ./desec-workspace:/home/kali/Desktop/desec
+
+    # Mantém terminal/signals funcionando corretamente para shutdown limpo
+    tty: true
+    stdin_open: true
+    stop_grace_period: 15s
+
+volumes:
+  kali_home:
+    name: kali_desec_home
